@@ -3806,20 +3806,20 @@ async function executeCode(code, lang, problem) {
   };
 
   if (lang === 'javascript') {
-    try {
-      const compRes = await fetch('/api/analyze-complexity', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: code })
+    if (typeof window.analyzeComplexity !== 'function') {
+      await new Promise((resolve) => {
+        const script = document.createElement('script');
+        script.src = 'modules/complexity-client.js';
+        script.onload = resolve;
+        script.onerror = resolve;
+        document.head.appendChild(script);
       });
-      if (compRes.ok) {
-        const compData = await compRes.json();
-        if (compData.complexity && !compData.error) {
-          parsedResults.metrics.complexity = compData.complexity;
-        }
+    }
+    if (typeof window.analyzeComplexity === 'function') {
+      const complexity = await window.analyzeComplexity(code);
+      if (complexity) {
+        parsedResults.metrics.complexity = complexity;
       }
-    } catch (e) {
-      console.error("Complexity analysis failed", e);
     }
   }
   
@@ -3876,7 +3876,6 @@ async function runQuizCode() {
         metricText += `\n📊 Time Complexity: ${result.metrics.complexity}`;
       }
       const el = document.getElementById("quizOutputContent");
-      if (el) el.innerHTML += `<pre style="color:var(--accent); margin-top:10px;">${metricText}</pre>`;
       if (el) {
         const metricsEl = document.createElement("pre");
         metricsEl.style.color = "var(--accent)";

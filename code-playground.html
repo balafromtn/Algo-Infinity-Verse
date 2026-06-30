@@ -136,15 +136,19 @@
                         const time = (performance.now() - start).toFixed(2);
                         let complexityStr = '';
                         try {
-                            const compRes = await fetch('/api/analyze-complexity', {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ code: code })
-                            });
-                            if (compRes.ok) {
-                                const compData = await compRes.json();
-                                if (compData.complexity && !compData.error) {
-                                    complexityStr = `\n\n📊 Time Complexity: ${compData.complexity}`;
+                            if (typeof window.analyzeComplexity !== 'function') {
+                                await new Promise((resolve) => {
+                                    const script = document.createElement('script');
+                                    script.src = 'modules/complexity-client.js';
+                                    script.onload = resolve;
+                                    script.onerror = resolve;
+                                    document.head.appendChild(script);
+                                });
+                            }
+                            if (typeof window.analyzeComplexity === 'function') {
+                                const complexity = await window.analyzeComplexity(code);
+                                if (complexity) {
+                                    complexityStr = `\n\n📊 Time Complexity: ${complexity}`;
                                 }
                             }
                         } catch (err) {

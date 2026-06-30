@@ -10,6 +10,7 @@ export function analyzeComplexity(sourceCode) {
         let maxLoopDepth = 0;
         let isRecursive = false;
         let hasMemoization = false;
+        let recursiveCallCount = 0;
 
         const loopTypes = new Set(['ForStatement', 'ForInStatement', 'ForOfStatement', 'WhileStatement', 'DoWhileStatement']);
         
@@ -20,7 +21,7 @@ export function analyzeComplexity(sourceCode) {
                 if (node.init && (node.init.type === 'FunctionExpression' || node.init.type === 'ArrowFunctionExpression')) {
                     const funcName = node.id.name;
                     const nextParams = new Set(node.init.params.map(p => p.name).filter(Boolean));
-                    walk(node.init.body, currentLoopDepth, funcName, nextParams);
+                    walk(node.init.body, 0, funcName, nextParams);
                     return; 
                 }
             }
@@ -44,11 +45,13 @@ export function analyzeComplexity(sourceCode) {
             if (node.type === 'FunctionDeclaration') {
                 nextFuncName = node.id ? node.id.name : currentFuncName;
                 nextParams = new Set(node.params.map(p => p.name).filter(Boolean));
+                nextLoopDepth = 0;
             }
 
             if (node.type === 'CallExpression' && node.callee.type === 'Identifier') {
                 if (currentFuncName && node.callee.name === currentFuncName) {
                     isRecursive = true;
+                    recursiveCallCount++;
                 }
             }
 
@@ -93,12 +96,14 @@ export function analyzeComplexity(sourceCode) {
         if (isRecursive) {
             if (hasMemoization) {
                 complexity = "O(n)"; // usually O(n) or O(vertices) when memoized
+            } else if (recursiveCallCount > 1) {
+                complexity = "O(2ⁿ)"; // Branching recursion
             } else {
-                complexity = "O(2ⁿ)";
+                complexity = "O(n)"; // Single linear recursion
             }
         }
 
-        return { complexity, maxLoopDepth, isRecursive, hasMemoization };
+        return { complexity, maxLoopDepth, isRecursive, hasMemoization, recursiveCallCount };
     } catch (e) {
         return { complexity: "Unknown (Parse Error)", error: e.message };
     }

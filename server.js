@@ -58,7 +58,8 @@ import {
   repoAnalysisLimiter,
   sdlcAdvisorLimiter,
   predictionLimiter,
-  bulkAuditLimiter
+  bulkAuditLimiter,
+  complexityAnalysisLimiter
 } from "./backend/utils/rateLimiter.js";
 import { applySM2 } from "./backend/services/memory.service.js";
 import { sendVerificationEmail } from "./backend/services/email.service.js";
@@ -553,6 +554,9 @@ async function handleApi(req, res, pathname) {
   }
 
   if (pathname === "/api/analyze-complexity" && req.method === "POST") {
+    if (!applyRateLimit(req, res, complexityAnalysisLimiter, "Too many complexity analysis requests. Please try again later.")) {
+      return;
+    }
     try {
       const payload = await readJsonBody(req);
       const code = payload.code || "";
