@@ -3804,6 +3804,24 @@ async function executeCode(code, lang, problem) {
     memory: memory || "N/A",
     cpuTime: cpuTime || "N/A"
   };
+
+  if (lang === 'javascript') {
+    try {
+      const compRes = await fetch('/api/analyze-complexity', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: code })
+      });
+      if (compRes.ok) {
+        const compData = await compRes.json();
+        if (compData.complexity && !compData.error) {
+          parsedResults.metrics.complexity = compData.complexity;
+        }
+      }
+    } catch (e) {
+      console.error("Complexity analysis failed", e);
+    }
+  }
   
   return parsedResults;
 }
@@ -3853,7 +3871,10 @@ async function runQuizCode() {
       setOutput(out, "error");
     }
     if (result.metrics && result.metrics.cpuTime) {
-      const metricText = `\n\n⏱️ Execution Time: ${result.metrics.cpuTime} sec\n💾 Memory Used: ${result.metrics.memory} KB`;
+      let metricText = `\n\n⏱️ Execution Time: ${result.metrics.cpuTime} sec\n💾 Memory Used: ${result.metrics.memory} KB`;
+      if (result.metrics.complexity) {
+        metricText += `\n📊 Time Complexity: ${result.metrics.complexity}`;
+      }
       const el = document.getElementById("quizOutputContent");
       if (el) el.innerHTML += `<pre style="color:var(--accent); margin-top:10px;">${metricText}</pre>`;
       if (el) {

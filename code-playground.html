@@ -134,7 +134,23 @@
                         const result = new Function(`"use strict";\n${code}\nreturn solve();`)();
                         console.log = origLog;
                         const time = (performance.now() - start).toFixed(2);
-                        const outputText = `📤 Output:\n${logs.join('\n') || '(no output)'}\n\n✅ Result: ${result !== undefined ? result : 'Done'}\n\n⏱️ ${time}ms`;
+                        let complexityStr = '';
+                        try {
+                            const compRes = await fetch('/api/analyze-complexity', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ code: code })
+                            });
+                            if (compRes.ok) {
+                                const compData = await compRes.json();
+                                if (compData.complexity && !compData.error) {
+                                    complexityStr = `\n\n📊 Time Complexity: ${compData.complexity}`;
+                                }
+                            }
+                        } catch (err) {
+                            console.error("Complexity analysis failed", err);
+                        }
+                        const outputText = `📤 Output:\n${logs.join('\n') || '(no output)'}\n\n✅ Result: ${result !== undefined ? result : 'Done'}\n\n⏱️ ${time}ms${complexityStr}`;
                         setOutput(outputText, 'success');
                     } catch(e) {
                         console.log = origLog;
